@@ -53,6 +53,38 @@ const DEFAULT_USER_LOCATION = {
   label: 'Pusat Kota Sungailiat',
 };
 
+function getProductWaterSource(product) {
+  if (!product) return 'Air bersih & suplai terfilter';
+  if (product.waterSource) return product.waterSource;
+
+  const text = `${product.category || ''} ${product.name || ''} ${product.unit || ''}`.toLowerCase();
+  if (text.includes('ro') || text.includes('isi ulang')) {
+    return 'Air baku terfilter & proses Reverse Osmosis (RO)';
+  }
+  if (text.includes('tangki')) {
+    return 'Sumur bor / sumber air bersih terfilter (armada tangki)';
+  }
+  if (text.includes('kemasan') || text.includes('segel') || text.includes('botol') || text.includes('dus')) {
+    return 'Sumber air terlindungi & filtrasi higienis bersegel';
+  }
+  if (text.includes('air bersih')) {
+    return 'Sumur bor / jaringan air bersih terfilter';
+  }
+  return 'Sumber air bersih & depot filtrasi lokal';
+}
+
+function getSupplierWaterSources(supplier, supplierProducts = []) {
+  const list = [];
+  for (const prod of supplierProducts) {
+    const src = getProductWaterSource(prod);
+    if (!list.includes(src)) list.push(src);
+  }
+  if (!list.length) {
+    list.push('Sumur bor / air baku terfilter & suplai lokal');
+  }
+  return list;
+}
+
 function getSupplierServices(supplier, products = []) {
   const services = ['Depot Air', 'Penyedia Air Bersih', 'Penyedia Air Tangki'];
   const supplierProducts = products.filter((p) => Number(p.supplierId) === Number(supplier.id));
@@ -324,7 +356,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-[#f5f9fc]">
-      <header className="sticky top-0 z-30 border-b border-slate-200/80 bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-[500] border-b border-slate-200/80 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-[72px] max-w-[1440px] items-center gap-4 px-4 sm:px-7">
           <button type="button" onClick={() => setMobileNav(!mobileNav)} className="rounded-lg p-2 text-slate-600 lg:hidden" aria-label="Buka navigasi"><Menu size={21} /></button>
           <button type="button" className="flex items-center gap-2.5" onClick={() => selectNavigation('home')}>
@@ -357,7 +389,7 @@ function App() {
       </header>
 
       <div className="mx-auto flex max-w-[1440px]">
-        <aside className={`${mobileNav ? 'translate-x-0' : '-translate-x-full'} fixed bottom-0 left-0 top-[72px] z-20 w-[250px] border-r border-slate-200 bg-white p-5 transition-transform lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:translate-x-0`}>
+        <aside className={`${mobileNav ? 'translate-x-0' : '-translate-x-full'} fixed bottom-0 left-0 top-[72px] z-[450] w-[250px] border-r border-slate-200 bg-white p-5 transition-transform lg:sticky lg:top-[72px] lg:h-[calc(100vh-72px)] lg:translate-x-0`}>
           <p className="mb-3 px-3 text-[10px] font-bold uppercase tracking-[.16em] text-slate-400">Menu utama</p>
           <nav className="space-y-1">
             {navItems.filter((item) => !item.auth || user).map((item) => {
@@ -372,7 +404,7 @@ function App() {
             <button type="button" onClick={() => setNotice('Pusat bantuan AIRIN siap melayani kamu.')} className="mt-3 flex items-center gap-1 text-xs font-bold">Pusat bantuan <ArrowRight size={13} /></button>
           </div>
         </aside>
-        {mobileNav && <button type="button" aria-label="Tutup menu" onClick={() => setMobileNav(false)} className="fixed inset-0 top-[72px] z-10 bg-slate-900/20 lg:hidden" />}
+        {mobileNav && <button type="button" aria-label="Tutup menu" onClick={() => setMobileNav(false)} className="fixed inset-0 top-[72px] z-[440] bg-slate-900/20 lg:hidden" />}
 
         <main className="min-w-0 flex-1 px-4 py-6 sm:px-7 sm:py-8">
           <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
@@ -477,7 +509,7 @@ function App() {
       {cartOpen && <CartDrawer cart={cart} supplier={cartSupplier} onClose={() => setCartOpen(false)} onQuantity={changeQuantity} onCheckout={() => { setCartOpen(false); setCheckoutOpen(true); }} />}
       {checkoutOpen && <CheckoutModal cart={cart} supplier={cartSupplier} checkout={checkout} setCheckout={setCheckout} onClose={() => setCheckoutOpen(false)} onSubmit={submitOrder} />}
       {authOpen && <AuthModal mode={authMode} setMode={setAuthMode} form={authForm} setForm={setAuthForm} onClose={() => setAuthOpen(false)} onSubmit={submitAuth} />}
-      {notice && <div className="fixed bottom-5 right-5 z-[60] flex max-w-sm items-center gap-3 rounded-xl bg-air-900 px-4 py-3 text-sm font-medium text-white shadow-xl"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300"><Check size={15} /></span>{notice}<button type="button" onClick={() => setNotice('')} className="ml-2 text-white/60 hover:text-white" aria-label="Tutup"><X size={15} /></button></div>}
+      {notice && <div className="fixed bottom-5 right-5 z-[700] flex max-w-sm items-center gap-3 rounded-xl bg-air-900 px-4 py-3 text-sm font-medium text-white shadow-xl"><span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-400/20 text-emerald-300"><Check size={15} /></span>{notice}<button type="button" onClick={() => setNotice('')} className="ml-2 text-white/60 hover:text-white" aria-label="Tutup"><X size={15} /></button></div>}
       <footer className="border-t border-slate-200 bg-white py-4 text-center text-[11px] text-slate-400">AIRIN · Sungailiat, Kabupaten Bangka · Terhubung ke Database MySQL (airin_db_v21)</footer>
     </div>
   );
@@ -1269,6 +1301,10 @@ function AdminDashboard({ summary, onToggle }) {
 }
 
 function SupplierModal({ supplier, services = [], products, onClose, onAdd }) {
+  const waterSources = getSupplierWaterSources(supplier, products);
+  const reviewCount = Number(supplier.reviews || 0);
+  const hasReviews = reviewCount > 0 && Number(supplier.rating) > 0;
+
   return (
     <Modal onClose={onClose}>
       <div className="border-b border-slate-100 px-6 py-5">
@@ -1285,6 +1321,10 @@ function SupplierModal({ supplier, services = [], products, onClose, onAdd }) {
           <button type="button" onClick={onClose} className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"><X size={18} /></button>
         </div>
         <p className="mt-3 flex items-center gap-1.5 text-xs text-slate-500"><MapPin size={14} className="text-air-600" />{supplier.address || 'Sungailiat, Kabupaten Bangka'}</p>
+        <div className="mt-3 rounded-xl bg-air-50/70 px-3.5 py-2.5 text-[11px]">
+          <span className="font-bold text-air-900">Sumber air: </span>
+          <span className="text-slate-600">{waterSources.join(' · ')}</span>
+        </div>
         <div className="mt-3 flex flex-wrap gap-1.5">
           {services.map((svc) => (
             <span key={svc} className="rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-700">
@@ -1293,10 +1333,16 @@ function SupplierModal({ supplier, services = [], products, onClose, onAdd }) {
           ))}
         </div>
         <div className="mt-2.5 flex flex-wrap items-center gap-2">
-          <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-600">
-            <Star size={11} fill="currentColor" />{supplier.rating || '4.8'}{' '}
-            <span className="font-normal text-amber-700/80">{supplier.reviews ? `(${supplier.reviews} ulasan)` : '(Belum ada ulasan)'}</span>
-          </span>
+          {hasReviews ? (
+            <span className="flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[10px] font-bold text-amber-600">
+              <Star size={11} fill="currentColor" />{Number(supplier.rating).toFixed(1)}{' '}
+              <span className="font-normal text-amber-700/80">({reviewCount} ulasan)</span>
+            </span>
+          ) : (
+            <span className="flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[10px] font-semibold text-slate-500">
+              <Star size={11} />Belum ada ulasan
+            </span>
+          )}
           {supplier.delivery && <span className="rounded-full bg-air-50 px-2.5 py-1 text-[10px] font-bold text-air-700"><Truck size={11} className="mr-1 inline" />Delivery</span>}
           {supplier.pickup && <span className="rounded-full bg-violet-50 px-2.5 py-1 text-[10px] font-bold text-violet-700"><ShoppingBag size={11} className="mr-1 inline" />Pickup</span>}
         </div>
@@ -1307,8 +1353,9 @@ function SupplierModal({ supplier, services = [], products, onClose, onAdd }) {
             <span className="flex h-10 w-10 items-center justify-center rounded-lg bg-air-50 text-air-600"><Droplets size={20} /></span>
             <div className="min-w-0 flex-1">
               <p className="text-xs font-bold text-slate-700">{p.name}</p>
-              <p className="mt-1 text-[10px] text-slate-400">{p.size} · stok {p.stock}</p>
-              <p className="mt-1 text-xs font-extrabold text-air-700">{money(p.price)}</p>
+              <p className="mt-0.5 text-[10px] text-slate-400">{p.size} · stok {p.stock}</p>
+              <p className="mt-1 text-[10px] font-medium text-air-700">Sumber: {getProductWaterSource(p)}</p>
+              <p className="mt-1 text-xs font-extrabold text-air-800">{money(p.price)}</p>
             </div>
             <button type="button" onClick={() => onAdd(p)} className="rounded-lg bg-air-700 p-2 text-white hover:bg-air-900"><Plus size={17} /></button>
           </div>
@@ -1334,15 +1381,19 @@ function ProductModal({ product, supplier, onClose, onAdd }) {
         </div>
 
         <div className="mt-4 space-y-2.5 rounded-xl bg-slate-50 p-4 text-xs">
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
             <span className="text-slate-400">Supplier</span>
-            <span className="font-bold text-slate-700">{supplier?.name || `Supplier #${product.supplierId}`}</span>
+            <span className="text-right font-bold text-slate-700">{supplier?.name || `Supplier #${product.supplierId}`}</span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
+            <span className="shrink-0 text-slate-400">Sumber air</span>
+            <span className="text-right font-semibold text-air-800">{getProductWaterSource(product)}</span>
+          </div>
+          <div className="flex justify-between gap-3">
             <span className="text-slate-400">Ukuran / satuan</span>
             <span className="font-semibold text-slate-700">{product.size} · per {product.unit}</span>
           </div>
-          <div className="flex justify-between">
+          <div className="flex justify-between gap-3">
             <span className="text-slate-400">Ketersediaan stok</span>
             <span className="font-semibold text-slate-700">{product.stock} {product.unit}</span>
           </div>
@@ -1372,7 +1423,7 @@ function ProductModal({ product, supplier, onClose, onAdd }) {
 
 function CartDrawer({ cart, supplier, onClose, onQuantity, onCheckout }) {
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/30" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-[600] flex justify-end bg-slate-900/30" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="flex h-full w-full max-w-[430px] flex-col bg-white shadow-2xl">
         <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
           <div>
@@ -1574,7 +1625,7 @@ function AuthModal({ mode, setMode, form, setForm, onClose, onSubmit }) {
 
 function Modal({ children, onClose }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/35 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="fixed inset-0 z-[600] flex items-center justify-center bg-slate-900/35 p-4" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="max-h-[90vh] w-full max-w-[480px] overflow-hidden rounded-2xl bg-white shadow-2xl">{children}</div>
     </div>
   );
