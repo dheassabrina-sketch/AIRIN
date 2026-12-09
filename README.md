@@ -1,85 +1,36 @@
 # AIRIN
 
-Prototype marketplace geospasial kebutuhan air untuk Sungailiat, Kabupaten
-Bangka. Frontend React/Vite dan backend Express adalah dua aplikasi terpisah.
+Aplikasi web marketplace kebutuhan air untuk Sungailiat, Kabupaten Bangka. Frontend React/Vite dan backend Express berjalan sebagai dua aplikasi terpisah yang terhubung langsung ke database MySQL (`airin_db_v21`).
 
-## Status prototype
+## Status aplikasi
 
-- Halaman customer: pencarian supplier/produk, peta skematis, katalog,
-  perbandingan harga, keranjang, checkout Delivery/Pickup, dan riwayat pesanan.
-- Halaman supplier: ringkasan toko, pengubahan harga/stok demo, dan pembaruan
-  status pesanan.
-- Halaman admin: daftar pengguna/supplier demo dan pengaktifan/nonaktifkan toko.
-- Login/register, token sesi, serta pemeriksaan role API tersedia untuk alur demo.
-- Data contoh berada di `backend/src/data/demoData.js`. Perubahan transaksi hanya
-  berada di memori backend dan hilang saat server dimulai ulang.
-- Endpoint `/api/health/db` menguji koneksi MySQL ke database `airin_db_v21`.
-  Data prototype belum disimpan ke MySQL karena file SQL skema dan kredensial
-  tidak tersedia pada workspace; struktur database tidak dibuat atau diubah.
-- Peta bersifat ilustrasi (bukan peta jalan/GPS), dan checkout belum memproses
-  pembayaran sungguhan.
+- **Halaman customer:** pencarian supplier/produk, filter kategori usaha, peta area Sungailiat, katalog produk, perbandingan harga, keranjang belanja, checkout **Delivery/Pickup** dengan pilihan pembayaran (**COD**, **Bank Transfer**, **E-Wallet**), serta riwayat pesanan dan status pembayaran.
+- **Halaman supplier:** ringkasan toko, form **Tambah produk baru** (`water_products` & `product_variants`), penyesuaian harga & stok, serta pembaruan status pesanan.
+- **Halaman admin:** daftar pengguna, pengelolaan status aktif/nonaktif supplier, dan pemantauan seluruh transaksi.
+- **Autentikasi & database:** registrasi akun **Customer** maupun **Mitra Supplier** (otomatis membuat entri toko di `water_suppliers`), login dengan token sesi, pemeriksaan role API, serta penyimpanan data persisten di database MySQL `airin_db_v21`.
+- **Catatan:** peta pada halaman eksplorasi masih bersifat ilustrasi/skematis.
+
+## Struktur tabel database (`airin_db_v21`)
+
+- **`users`:** data akun pengguna (`customer`, `supplier`, `admin`), kredensial, dan informasi kontak.
+- **`user_addresses`:** alamat pengiriman pengguna saat checkout metode *Delivery*.
+- **`water_suppliers`:** profil toko/depot/penyedia air, kategori usaha (`supplier_type`), status layanan *Delivery/Pickup*, dan status aktif menerima pesanan.
+- **`water_products`:** data induk produk air per supplier dan kategori air (`water_category`).
+- **`product_variants`:** varian produk, volume/satuan jual, harga, stok, dan ketersediaan.
+- **`carts` & `cart_details`:** tabel keranjang belanja pada skema database.
+- **`delivery_zones` & `delivery_pricing_rules`:** tabel zona dan aturan tarif pengantaran pada skema database.
+- **`orders`:** data utama pesanan, metode pemenuhan, rincian biaya, dan status pesanan.
+- **`order_details`:** snapshot rincian item produk, jumlah, dan harga pada setiap pesanan.
+- **`order_status_history`:** log riwayat setiap perubahan status pesanan.
+- **`payments`:** pencatatan metode pembayaran (`COD`, `Bank Transfer`, `E-Wallet`), nominal, referensi, dan status pembayaran.
+- **`reviews`:** tabel ulasan/rating pada skema database.
 
 ## Persyaratan
 
 - Node.js LTS dan npm
-- MySQL Server (hanya diperlukan untuk menguji koneksi database)
-- Skema SQL `airin_db_v21` dan kredensial database untuk persistensi nyata
+- MySQL Server (melalui XAMPP atau MySQL Community Server) dengan database `airin_db_v21`
 
 Jika Node.js/npm belum tersedia di Windows, buka PowerShell dan jalankan:
 
 ```powershell
 winget install --id OpenJS.NodeJS.LTS --exact
-```
-
-Setelah instalasi, tutup dan buka kembali terminal lalu periksa:
-
-```powershell
-node --version
-npm --version
-```
-
-Untuk MySQL, instal MySQL Community Server melalui MySQL Installer resmi,
-jalankan service MySQL, lalu siapkan database `airin_db_v21` dan impor file
-`airin_db_v21.sql` yang sesuai. File SQL tidak terdapat di workspace ini;
-jangan membuat skema pengganti sebelum memastikan file/database sumber.
-
-## Menjalankan aplikasi
-
-Di terminal pertama, jalankan backend:
-
-```powershell
-cd D:\AIRIN\backend
-Copy-Item .env.example .env
-npm install
-npm run dev
-```
-
-Backend demo berjalan pada `http://localhost:3000`. Endpoint:
-
-- `GET http://localhost:3000/api/health`
-- `GET http://localhost:3000/api/health/db`
-
-Di terminal kedua, jalankan frontend:
-
-```powershell
-cd D:\AIRIN\frontend
-Copy-Item .env.example .env
-npm install
-npm run dev
-```
-
-Buka `http://localhost:5173`. Atur `DB_HOST`, `DB_USER`, `DB_PASSWORD`,
-`DB_PORT`, dan `DB_NAME` di `backend\.env` untuk mengaktifkan pemeriksaan
-koneksi MySQL. Atur juga `JWT_SECRET` sebelum memakai backend di luar demo lokal.
-
-## Akun demo
-
-Semua akun memakai kata sandi `airin123`:
-
-| Peran | Email |
-|---|---|
-| Customer | `customer@airin.demo` |
-| Supplier | `supplier@airin.demo` |
-| Admin | `admin@airin.demo` |
-
-Akun yang didaftarkan dan transaksi demo disimpan sementara di memori.
